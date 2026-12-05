@@ -1,0 +1,31 @@
+apiVersion: observability.openshift.io/v1
+kind: ClusterLogForwarder
+metadata:
+  name: instance
+  namespace: openshift-logging
+spec:
+  serviceAccount:
+    name: collector
+  outputs:
+    - name: cw-output
+      type: cloudwatch
+      cloudwatch:
+        region: ap-south-1  # Target AWS Region (Asia Pacific - Mumbai)
+        groupName: '{.log_type||"missing"}'  # Dynamically creates separate CloudWatch Log Groups: application, infrastructure, and audit
+        authentication:
+          type: awsAccessKey
+          awsAccessKey:
+            keyId:
+              key: aws_access_key_id
+              secretName: cloudwatch-credentials
+            keySecret:
+              key: aws_secret_access_key
+              secretName: cloudwatch-credentials
+  pipelines:
+    - name: all-logs-to-cloudwatch
+      inputRefs:
+        - application
+        - infrastructure
+        - audit
+      outputRefs:
+        - cw-output
